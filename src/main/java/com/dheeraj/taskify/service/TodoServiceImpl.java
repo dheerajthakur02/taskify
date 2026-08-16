@@ -3,8 +3,10 @@ package com.dheeraj.taskify.service;
 import com.dheeraj.taskify.dto.TodoRequest;
 import com.dheeraj.taskify.dto.TodoResponse;
 import com.dheeraj.taskify.entity.Todo;
+import com.dheeraj.taskify.entity.User;
 import com.dheeraj.taskify.exception.ResourceNotFoundException;
 import com.dheeraj.taskify.repository.TodoRepository;
+import com.dheeraj.taskify.security.SecurityUtil;
 import com.dheeraj.taskify.util.TodoMapper;
 import org.springframework.stereotype.Service;
 
@@ -21,12 +23,16 @@ public class TodoServiceImpl implements TodoService{
     @Override
     public TodoResponse createTodo(TodoRequest todoRequest){
         Todo todo = TodoMapper.toEntity(todoRequest);
-       Todo createdObject= todoRepository.save(todo);
+        User currentUser = SecurityUtil.getCurrentUser();
+        todo.setUser(currentUser);
+        Todo createdObject= todoRepository.save(todo);
        return TodoMapper.toResponse(createdObject);
     }
     @Override
     public List<TodoResponse> getAllTodos() {
-        List<Todo> todos= todoRepository.findAll();
+        User currentUser = SecurityUtil.getCurrentUser();
+
+        List<Todo> todos = todoRepository.findByUser(currentUser);
         List<TodoResponse> todoResponses = new ArrayList<>();
         for(Todo todo:todos){
             todoResponses.add(TodoMapper.toResponse(todo));
@@ -36,8 +42,12 @@ public class TodoServiceImpl implements TodoService{
 
     @Override
     public TodoResponse getTodoById(Long id) {
-            Todo todo =todoRepository.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("Todo not found"));
+        User currentUser = SecurityUtil.getCurrentUser();
+
+        Todo todo = todoRepository
+                .findByIdAndUser(id, currentUser)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Todo not found"));
             return TodoMapper.toResponse(todo);
     }
     @Override

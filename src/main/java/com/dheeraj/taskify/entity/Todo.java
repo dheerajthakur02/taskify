@@ -19,6 +19,9 @@ public class Todo {
     @Column(nullable = false)
     private boolean completed;
 
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
     // Default Constructor
     public Todo() {
     }
@@ -65,5 +68,12 @@ public class Todo {
 
     public void setCompleted(boolean completed) {
         this.completed = completed;
+    }
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }

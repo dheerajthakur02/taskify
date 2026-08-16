@@ -44,32 +44,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(7);
 
-        String email = jwtService.extractUsername(token);
+        try {
 
-        User user = userRepository.findByEmail(email)
-                .orElse(null);
+            String email = jwtService.extractUsername(token);
 
-        if (user != null &&
-                SecurityContextHolder.getContext().getAuthentication() == null &&
-                jwtService.isTokenValid(token, user.getEmail())) {
+            User user = userRepository.findByEmail(email)
+                    .orElse(null);
 
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            user,
-                            null,
-                            null
-                    );
+            if (user != null &&
+                    SecurityContextHolder.getContext()
+                            .getAuthentication() == null &&
+                    jwtService.isTokenValid(token, user.getEmail())) {
 
-            authentication.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request)
-            );
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                user,
+                                null,
+                                null
+                        );
 
-            SecurityContextHolder
-                    .getContext()
-                    .setAuthentication(authentication);
+                authentication.setDetails(
+                        new WebAuthenticationDetailsSource()
+                                .buildDetails(request)
+                );
+
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authentication);
+            }
+
+        } catch (Exception e) {
+            // Token is invalid or expired.
+            // Request remains unauthenticated.
         }
-
         filterChain.doFilter(request, response);
     }
 }
